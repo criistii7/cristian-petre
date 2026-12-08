@@ -4,6 +4,23 @@
   var d = document;
   d.documentElement.classList.add('js');
 
+  /* Visitas desde un anuncio (enlace con utm_source=meta): el mensaje que se prepara lo dice, para saber si los anuncios
+     traen clientes. Solo se lee la dirección de esta visita; no se guarda nada en el dispositivo ni se envía a nadie. */
+  var deAnuncio = /(?:^|[?&])utm_source=meta(?:&|$)/i.test(window.location.search);
+  if (deAnuncio) {
+    Array.prototype.forEach.call(d.querySelectorAll('a[href^="https://wa.me/"]'), function (a) {
+      var partes = a.getAttribute('href').split('?text=');
+      if (partes.length !== 2) return;
+      var texto = decodeURIComponent(partes[1]).replace(/^Hola, Cristian\. /, 'Hola, Cristian. He visto tu anuncio. ');
+      a.setAttribute('href', partes[0] + '?text=' + encodeURIComponent(texto));
+    });
+    Array.prototype.forEach.call(d.querySelectorAll('a[href^="mailto:"][href*="subject="]'), function (a) {
+      a.setAttribute('href', a.getAttribute('href').replace(/([?&]subject=)([^&]*)/, function (todo, clave, valor) {
+        return clave + encodeURIComponent(decodeURIComponent(valor) + ' (he visto tu anuncio)');
+      }));
+    });
+  }
+
   /* Copiar el correo */
   Array.prototype.forEach.call(d.querySelectorAll('[data-copiar]'), function (b) {
     b.addEventListener('click', function () {
@@ -39,7 +56,7 @@
         return;
       }
       negocio.removeAttribute('aria-invalid');
-      var lineas = ['Hola, Cristian:', '', 'Me gustaría que me prepararas una propuesta de web.', '', 'Negocio: ' + v('negocio')];
+      var lineas = ['Hola, Cristian:', '', (deAnuncio ? 'He visto tu anuncio y me gustaría' : 'Me gustaría') + ' que me prepararas una propuesta de web.', '', 'Negocio: ' + v('negocio')];
       lineas.push('Web: ' + (v('web') || 'no tengo'));
       if (v('plan')) lineas.push('Web que me interesa: ' + v('plan'));
       if (v('nombre')) lineas.push('Nombre: ' + v('nombre'));
